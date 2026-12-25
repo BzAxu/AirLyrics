@@ -13,6 +13,9 @@ import com.andsi.airlyrics.core.model.MusixmatchTranslation
 import com.andsi.airlyrics.core.model.WordLyricsSource
 import com.andsi.airlyrics.core.model.LyricsSettings
 import com.andsi.airlyrics.core.model.LyricsInterludeSettings
+import com.andsi.airlyrics.core.model.LyricsTransitionSettings
+import com.andsi.airlyrics.core.model.LyricsTransitionPreset
+import com.andsi.airlyrics.core.model.LyricsTransitionEasing
 import com.andsi.airlyrics.core.prefs.PreferenceStore
 import com.andsi.airlyrics.core.prefs.prefs
 
@@ -34,6 +37,18 @@ object LyricsSettingsStore {
     private const val KEY_WORD_BY_WORD_ANIMATION_MODE = "word_by_word_animation_mode"
     private const val KEY_HIDE_UNSUNG_WORDS = "hide_unsung_words"
     private const val KEY_SWITCH_ANIMATION_MODE = "switch_animation_mode"
+    private const val KEY_TRANSITION_PRESET = "transition_preset"
+    private const val KEY_TRANSITION_EASING = "transition_easing"
+    private const val KEY_TRANSITION_DURATION = "transition_duration"
+    private const val KEY_TRANSITION_BLUR = "transition_blur"
+    private const val KEY_TRANSITION_SLIDE = "transition_slide"
+    private const val KEY_TRANSITION_SCALE = "transition_scale"
+    private const val KEY_TRANSITION_ROTATE = "transition_rotate"
+    private const val KEY_TRANSITION_FADE = "transition_fade"
+    private const val KEY_TRANSITION_BLUR_RADIUS = "transition_blur_radius"
+    private const val KEY_TRANSITION_SLIDE_DISTANCE = "transition_slide_distance"
+    private const val KEY_TRANSITION_SCALE_PERCENT = "transition_scale_percent"
+    private const val KEY_TRANSITION_ROTATION_DEGREES = "transition_rotation_degrees"
     private const val KEY_INTERLUDE_ANIMATION_ENABLED = "interlude_animation_enabled"
     private const val KEY_INTERLUDE_MINIMUM_INTERVAL_SECONDS = "interlude_minimum_interval_seconds"
     // Persisted compatibility contract. Do not change the serialized value.
@@ -132,6 +147,48 @@ object LyricsSettingsStore {
 
     fun setSwitchAnimationMode(context: Context, mode: LyricsSwitchAnimationMode) {
         store(context).setString(KEY_SWITCH_ANIMATION_MODE, mode.key)
+    }
+
+    fun getLyricsTransitionSettings(context: Context): LyricsTransitionSettings {
+        val preferences = store(context)
+        val preset = LyricsTransitionPreset.fromKey(preferences.getString(KEY_TRANSITION_PRESET))
+        val defaults = LyricsTransitionSettings.forPreset(preset)
+        return LyricsTransitionSettings(
+            blurEnabled = preferences.getBoolean(KEY_TRANSITION_BLUR, defaults.blurEnabled),
+            slideEnabled = preferences.getBoolean(KEY_TRANSITION_SLIDE, defaults.slideEnabled),
+            scaleEnabled = preferences.getBoolean(KEY_TRANSITION_SCALE, defaults.scaleEnabled),
+            rotateEnabled = preferences.getBoolean(KEY_TRANSITION_ROTATE, defaults.rotateEnabled),
+            fadeEnabled = preferences.getBoolean(KEY_TRANSITION_FADE, defaults.fadeEnabled),
+            durationMs = preferences.getInt(KEY_TRANSITION_DURATION, defaults.durationMs),
+            blurRadius = preferences.getInt(KEY_TRANSITION_BLUR_RADIUS, defaults.blurRadius),
+            slideDistanceDp = preferences.getInt(KEY_TRANSITION_SLIDE_DISTANCE, defaults.slideDistanceDp),
+            startScalePercent = preferences.getInt(KEY_TRANSITION_SCALE_PERCENT, defaults.startScalePercent),
+            startRotationDegrees = preferences.getInt(KEY_TRANSITION_ROTATION_DEGREES, defaults.startRotationDegrees),
+            easing = LyricsTransitionEasing.fromKey(preferences.getString(KEY_TRANSITION_EASING) ?: defaults.easing.key),
+            preset = preset,
+        ).normalized()
+    }
+
+    fun setLyricsTransitionSettings(context: Context, settings: LyricsTransitionSettings) {
+        val value = settings.normalized()
+        store(context).edit {
+            putString(KEY_TRANSITION_PRESET, value.preset.key)
+            putString(KEY_TRANSITION_EASING, value.easing.key)
+            putInt(KEY_TRANSITION_DURATION, value.durationMs)
+            putBoolean(KEY_TRANSITION_BLUR, value.blurEnabled)
+            putBoolean(KEY_TRANSITION_SLIDE, value.slideEnabled)
+            putBoolean(KEY_TRANSITION_SCALE, value.scaleEnabled)
+            putBoolean(KEY_TRANSITION_ROTATE, value.rotateEnabled)
+            putBoolean(KEY_TRANSITION_FADE, value.fadeEnabled)
+            putInt(KEY_TRANSITION_BLUR_RADIUS, value.blurRadius)
+            putInt(KEY_TRANSITION_SLIDE_DISTANCE, value.slideDistanceDp)
+            putInt(KEY_TRANSITION_SCALE_PERCENT, value.startScalePercent)
+            putInt(KEY_TRANSITION_ROTATION_DEGREES, value.startRotationDegrees)
+        }
+    }
+
+    fun applyLyricsTransitionPreset(context: Context, preset: LyricsTransitionPreset) {
+        setLyricsTransitionSettings(context, LyricsTransitionSettings.forPreset(preset))
     }
 
     internal fun getInterludeSettings(context: Context): LyricsInterludeSettings {
