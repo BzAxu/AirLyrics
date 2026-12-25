@@ -90,6 +90,7 @@ internal fun lyricsSwitchAnimationTitleRes(mode: LyricsSwitchAnimationMode): Int
     LyricsSwitchAnimationMode.NONE -> R.string.ui_off
     LyricsSwitchAnimationMode.FADE -> R.string.ui_soft_fade
     LyricsSwitchAnimationMode.SPICY -> R.string.ui_animation_spicy
+    LyricsSwitchAnimationMode.ADVANCED -> R.string.ui_advanced_transition
 }
 
 internal fun Context.localizedWordByWordAnimationTitle(mode: WordByWordAnimationMode): String {

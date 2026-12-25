@@ -78,6 +78,7 @@ open class FloatingLyricsService : Service() {
         glowStyleProvider = { renderedStyle?.glow ?: FloatingLyricsStyleStore.getGlowStyle(this) },
         hideUnsungWordsProvider = { LyricsSettingsStore.hideUnsungWords(this) },
         interludeSettingsProvider = { LyricsSettingsStore.getInterludeSettings(this) },
+        transitionSettingsProvider = { LyricsSettingsStore.getLyricsTransitionSettings(this) },
     )
     internal val syncHandler = Handler(Looper.getMainLooper())
     internal val lyricsLookupRunner: LyricsLookupRunner by lazy(LazyThreadSafetyMode.NONE) {

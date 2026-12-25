@@ -12,7 +12,6 @@ import android.text.style.AbsoluteSizeSpan
 import com.andsi.airlyrics.core.model.LyricsAttribution
 import com.andsi.airlyrics.core.model.displayText
 import com.andsi.airlyrics.lyrics.LyricsAccess
-import android.view.animation.DecelerateInterpolator
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import com.andsi.airlyrics.lyrics.WordByWordLine
@@ -31,6 +30,8 @@ import com.andsi.airlyrics.core.model.LyricsInterludeSettings
 import com.andsi.airlyrics.core.model.LyricsSwitchAnimationMode
 import com.andsi.airlyrics.core.model.WordByWordAnimationMode
 import com.andsi.airlyrics.core.model.LyricsGlowStyle
+import com.andsi.airlyrics.core.model.LyricsTransitionSettings
+import com.andsi.airlyrics.core.model.LyricsTransitionEasing
 import com.andsi.airlyrics.design.tokens.AirUiTokens
 import com.andsi.airlyrics.media.PlaybackClock
 import kotlin.math.roundToInt
@@ -55,6 +56,7 @@ internal class FloatingLyricsRenderer(
     private val glowStyleProvider: () -> LyricsGlowStyle = { LyricsGlowStyle() },
     private val hideUnsungWordsProvider: () -> Boolean = { false },
     private val interludeSettingsProvider: () -> LyricsInterludeSettings = { LyricsInterludeSettings() },
+    private val transitionSettingsProvider: () -> LyricsTransitionSettings = { LyricsTransitionSettings() },
 ) {
     private var access: LyricsAccess? = null
     private var attribution: LyricsAttribution? = null
@@ -750,6 +752,7 @@ internal class FloatingLyricsRenderer(
         when (mode) {
             LyricsSwitchAnimationMode.NONE, LyricsSwitchAnimationMode.SPICY -> setTextImmediately(text)
             LyricsSwitchAnimationMode.FADE -> fadeInText(text, textKey)
+            LyricsSwitchAnimationMode.ADVANCED -> transitionInText(text, textKey)
         }
     }
 
@@ -820,6 +823,24 @@ internal class FloatingLyricsRenderer(
         updateSpicyPlayback()
         setTextAnimationAlpha(view, 0f)
         animateTextToRest(view)
+    }
+
+    private fun transitionInText(text: CharSequence, textKey: String) {
+        val view = textViewProvider() ?: return
+        val settings = transitionSettingsProvider().normalized()
+        cancelTextAnimation(view)
+        view.setText(credited(text), TextView.BufferType.NORMAL)
+        lastRenderedText = textKey
+        displayedInterlude = null
+        updateSpicyPlayback()
+        val target = view as? LyricsTextAnimationTarget
+        if (target == null) {
+            setTextAnimationAlpha(view, 0f)
+            animateTextToRest(view)
+            return
+        }
+        val interpolator = LyricsTransitionInterpolators.forEasing(settings.easing)
+        target.animateLyricsTransition(settings.durationMs.toLong(), interpolator, settings)
     }
 
     private fun resetTextAnimationState() {

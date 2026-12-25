@@ -48,6 +48,8 @@ import com.andsi.airlyrics.core.model.LyricsContentDisplayMode
 import com.andsi.airlyrics.core.model.LyricsScriptPreference
 import com.andsi.airlyrics.core.model.LyricsLineDisplayMode
 import com.andsi.airlyrics.core.model.LyricsSwitchAnimationMode
+import com.andsi.airlyrics.core.model.LyricsTransitionSettings
+import com.andsi.airlyrics.core.model.LyricsTransitionPreset
 import com.andsi.airlyrics.core.model.LyricsSearchSource
 import com.andsi.airlyrics.core.model.ThemeAccent
 import com.andsi.airlyrics.design.tokens.AirUiTokens
@@ -467,6 +469,12 @@ internal class MainActivityUiHost(
         LyricsSettingsStore.setScriptPreference(this, preference)
     }
 
+    override fun lyricsTransitionSettings(): LyricsTransitionSettings =
+        LyricsSettingsStore.getLyricsTransitionSettings(this)
+    override fun setLyricsTransitionSettings(settings: LyricsTransitionSettings) =
+        LyricsSettingsStore.setLyricsTransitionSettings(this, settings)
+    override fun applyLyricsTransitionPreset(preset: LyricsTransitionPreset) =
+        LyricsSettingsStore.applyLyricsTransitionPreset(this, preset)
     override fun setLyricsSwitchAnimationMode(mode: LyricsSwitchAnimationMode) = LyricsSettingsStore.setSwitchAnimationMode(this, mode)
     override fun setWordByWordLyricsEnabled(enabled: Boolean) = LyricsSettingsStore.setWordByWordLyricsEnabled(this, enabled)
     override fun notifyFloatingStyleChanged() = graph.floatingController.notifyStyleChanged()

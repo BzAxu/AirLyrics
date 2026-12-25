@@ -119,7 +119,8 @@ enum class LyricsLineDisplayMode(val key: String) {
 enum class LyricsSwitchAnimationMode(val key: String) {
     NONE("none"),
     FADE("fade"),
-    SPICY("spicy");
+    SPICY("spicy"),
+    ADVANCED("advanced");
 
     companion object {
         val default: LyricsSwitchAnimationMode = FADE

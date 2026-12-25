@@ -14,11 +14,15 @@ import com.andsi.airlyrics.ui.components.actionButton
 import com.andsi.airlyrics.ui.components.beginFloatingPanelChange
 import com.andsi.airlyrics.ui.components.panelSwitch
 import com.andsi.airlyrics.ui.components.panelChoiceRow
+import com.andsi.airlyrics.ui.components.SettingsSliderRow
 import com.andsi.airlyrics.core.model.WordByWordAnimationMode
 import com.andsi.airlyrics.R
 import com.andsi.airlyrics.i18n.localizedLyricsSwitchAnimationTitle
 import com.andsi.airlyrics.i18n.localizedWordByWordAnimationTitle
 import com.andsi.airlyrics.core.model.LyricsSwitchAnimationMode
+import com.andsi.airlyrics.core.model.LyricsTransitionSettings
+import com.andsi.airlyrics.core.model.LyricsTransitionPreset
+import com.andsi.airlyrics.core.model.LyricsTransitionEasing
 import com.andsi.airlyrics.core.model.LyricsInterludeSettings
 import com.andsi.airlyrics.design.tokens.AirUiTokens
 import com.andsi.airlyrics.ui.model.KeyedOptionItem
@@ -47,7 +51,11 @@ internal fun FloatingPageScope.addAnimationSection(list: LinearLayout) = with(ho
                 subtitle = localizedLyricsSwitchAnimationTitle(switchAnimationMode()),
                 iconRes = R.drawable.ic_air_lyrics,
                 onClick = { tile ->
-                    openPanel(tile, getString(R.string.ui_switch_animation), "") {
+                    openPanel(tile, getString(R.string.ui_switch_animation), getString(R.string.ui_advanced_transition_hint)) {
+                        val advancedControls = LinearLayout(host).apply {
+                            orientation = LinearLayout.VERTICAL
+                            isVisible = switchAnimationMode() == LyricsSwitchAnimationMode.ADVANCED
+                        }
                         addView(
                             liveOptionGrid(
                                 LyricsSwitchAnimationMode.entries.map { mode ->
@@ -57,12 +65,15 @@ internal fun FloatingPageScope.addAnimationSection(list: LinearLayout) = with(ho
                                         selected = mode == switchAnimationMode(),
                                         action = {
                                             setLyricsSwitchAnimationMode(mode)
+                                            advancedControls.isVisible = mode == LyricsSwitchAnimationMode.ADVANCED
                                             applyLyricsAnimationSettingsChanged()
                                         },
                                     )
                                 },
                             ),
                         )
+                        addTransitionControls(advancedControls)
+                        addView(advancedControls)
                     }
                 },
             ),
@@ -159,6 +170,89 @@ internal fun FloatingPageScope.addAnimationSection(list: LinearLayout) = with(ho
             ),
         ),
     )
+}
+
+private fun FloatingPageScope.addTransitionControls(panel: LinearLayout) = with(host) {
+    var config = lyricsTransitionSettings()
+    var refreshPresetRow: (() -> Unit)? = null
+    fun commit(next: LyricsTransitionSettings) {
+        config = next.copy(preset = LyricsTransitionPreset.CUSTOM).normalized()
+        setLyricsTransitionSettings(config)
+        applyLyricsAnimationSettingsChanged()
+        refreshPresetRow?.invoke()
+    }
+    fun presetTitle(preset: LyricsTransitionPreset): String = getString(
+        when (preset) {
+            LyricsTransitionPreset.FAST -> R.string.ui_transition_fast
+            LyricsTransitionPreset.NORMAL -> R.string.ui_transition_normal
+            LyricsTransitionPreset.SOFT -> R.string.ui_transition_soft
+            LyricsTransitionPreset.SLOW -> R.string.ui_transition_slow
+            LyricsTransitionPreset.CUSTOM -> R.string.ui_transition_custom
+        },
+    )
+    fun easingTitle(easing: LyricsTransitionEasing): String = getString(
+        when (easing) {
+            LyricsTransitionEasing.SOFT -> R.string.ui_transition_easing_soft
+            LyricsTransitionEasing.SMOOTH -> R.string.ui_transition_easing_smooth
+            LyricsTransitionEasing.LINEAR -> R.string.ui_transition_easing_linear
+            LyricsTransitionEasing.OVERSHOOT -> R.string.ui_transition_easing_overshoot
+            LyricsTransitionEasing.ELASTIC -> R.string.ui_transition_easing_elastic
+            LyricsTransitionEasing.BOUNCE -> R.string.ui_transition_easing_bounce
+        },
+    )
+    fun createPresetRow() = panelChoiceRow(
+        label = getText(R.string.ui_transition_preset),
+        options = LyricsTransitionPreset.entries.map(::presetTitle),
+        selectedIndex = LyricsTransitionPreset.entries.indexOf(config.preset),
+    ) { index ->
+        val preset = LyricsTransitionPreset.entries[index]
+        if (preset == LyricsTransitionPreset.CUSTOM) {
+            commit(config)
+        } else {
+            applyLyricsTransitionPreset(preset)
+            config = lyricsTransitionSettings()
+            applyLyricsAnimationSettingsChanged()
+            panel.removeAllViews()
+            addTransitionControls(panel)
+        }
+    }
+    val presetRow = createPresetRow()
+    panel.addView(presetRow)
+    refreshPresetRow = {
+        if (panel.childCount > 0) panel.removeViewAt(0)
+        panel.addView(createPresetRow(), 0)
+    }
+    panel.addView(
+        panelChoiceRow(
+            label = getText(R.string.ui_transition_easing),
+            options = LyricsTransitionEasing.entries.map(::easingTitle),
+            selectedIndex = LyricsTransitionEasing.entries.indexOf(config.easing),
+        ) { index -> commit(config.copy(easing = LyricsTransitionEasing.entries[index])) },
+    )
+    listOf(
+        Triple(R.string.ui_transition_blur, config.blurEnabled) { enabled: Boolean -> commit(config.copy(blurEnabled = enabled)) },
+        Triple(R.string.ui_transition_slide, config.slideEnabled) { enabled: Boolean -> commit(config.copy(slideEnabled = enabled)) },
+        Triple(R.string.ui_transition_scale, config.scaleEnabled) { enabled: Boolean -> commit(config.copy(scaleEnabled = enabled)) },
+        Triple(R.string.ui_transition_rotate, config.rotateEnabled) { enabled: Boolean -> commit(config.copy(rotateEnabled = enabled)) },
+        Triple(R.string.ui_transition_fade, config.fadeEnabled) { enabled: Boolean -> commit(config.copy(fadeEnabled = enabled)) },
+    ).forEach { (label, checked, onChange) ->
+        panel.addView(panelSwitch(host, getString(label), checked, onChange))
+    }
+    fun slider(title: Int, value: Int, min: Int, max: Int, step: Int, suffix: String, update: (Int) -> LyricsTransitionSettings) {
+        val row = SettingsSliderRow(host, getString(title), "$value$suffix", compact = true)
+        row.bindRange(
+            value = value, min = min, max = max, step = step,
+            format = { "$it$suffix" },
+            onPreview = {},
+            onCommit = { next -> commit(update(next)) },
+        )
+        panel.addView(row)
+    }
+    slider(R.string.ui_transition_duration, config.durationMs, 100, 1200, 20, " ms") { config.copy(durationMs = it) }
+    slider(R.string.ui_transition_blur_radius, config.blurRadius, 0, 24, 1, " dp") { config.copy(blurRadius = it) }
+    slider(R.string.ui_transition_slide_distance, config.slideDistanceDp, 0, 48, 1, " dp") { config.copy(slideDistanceDp = it) }
+    slider(R.string.ui_transition_scale_start, config.startScalePercent, 70, 100, 1, "%") { config.copy(startScalePercent = it) }
+    slider(R.string.ui_transition_rotation_start, config.startRotationDegrees, 0, 12, 1, "°") { config.copy(startRotationDegrees = it) }
 }
 
 private fun FloatingPageScope.addWordAnimationControls(panel: LinearLayout) = with(host) {

@@ -5,6 +5,9 @@ import android.graphics.Rect
 import android.view.View
 import android.widget.TextView
 import com.andsi.airlyrics.core.model.LyricsSwitchAnimationMode
+import com.andsi.airlyrics.floating.FloatingLyricsTextView
+import com.andsi.airlyrics.floating.LyricsTransitionInterpolators
+import com.andsi.airlyrics.core.model.LyricsTransitionEasing
 
 internal fun View.isPreviewFullyVisible(): Boolean {
     if (!isAttachedToWindow || !isShown || windowVisibility != View.VISIBLE || width <= 0 || height <= 0) return false
@@ -67,10 +70,18 @@ internal fun FloatingPageScope.playPreviewSwitchAnimation() {
     val preview = previewHandle ?: return
     if (preview.playback.showingInterlude) return
 
+    if (switchAnimationMode() == LyricsSwitchAnimationMode.ADVANCED) {
+        val settings = host.lyricsTransitionSettings().normalized()
+        val interpolator = LyricsTransitionInterpolators.forEasing(settings.easing)
+        val animatedView = preview.lyricTextView as? FloatingLyricsTextView
+        if (animatedView != null) animatedView.animateLyricsTransition(settings.durationMs.toLong(), interpolator, settings)
+        else host.animateFloatingPreviewText(preview.lyricTextView, settings.durationMs.toLong())
+        return
+    }
     val durationMs = when (switchAnimationMode()) {
         LyricsSwitchAnimationMode.NONE, LyricsSwitchAnimationMode.SPICY -> 0L
         LyricsSwitchAnimationMode.FADE -> FloatingPageTokens.PREVIEW_FADE_MS
+        LyricsSwitchAnimationMode.ADVANCED -> 0L
     }
-
     host.animateFloatingPreviewText(preview.lyricTextView, durationMs)
 }

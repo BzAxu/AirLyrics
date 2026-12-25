@@ -10,6 +10,8 @@ import android.view.Gravity
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.BlurMaskFilter
 import android.text.Layout
 import android.text.Spanned
 import android.text.StaticLayout
@@ -19,6 +21,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.graphics.withSave
 import com.andsi.airlyrics.core.model.LyricsGlowStyle
+import com.andsi.airlyrics.core.model.LyricsTransitionSettings
 import kotlin.math.roundToInt
 
 /**
@@ -220,11 +223,15 @@ internal class FloatingLyricsTextView @JvmOverloads constructor(
     private var lyricContentAlpha: Float = REST_ALPHA
 
     private var lyricAnimator: ValueAnimator? = null
+    private var transitionProgress = 1f
+    private var transitionSettings = LyricsTransitionSettings()
 
     override fun cancelLyricsTextAnimation() {
-        val animator = lyricAnimator ?: return
+        val animator = lyricAnimator
         lyricAnimator = null
-        animator.cancel()
+        animator?.cancel()
+        transitionProgress = 1f
+        invalidate()
     }
 
     override fun setLyricsTextAlpha(alpha: Float) {
@@ -260,6 +267,70 @@ internal class FloatingLyricsTextView @JvmOverloads constructor(
         animator.start()
     }
 
+    override fun animateLyricsTransition(durationMs: Long, interpolator: TimeInterpolator, settings: LyricsTransitionSettings) {
+        cancelLyricsTextAnimation()
+        transitionSettings = settings.normalized()
+        transitionProgress = 0f
+        lyricContentAlpha = if (transitionSettings.fadeEnabled) 0f else REST_ALPHA
+        invalidate()
+        val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = durationMs.coerceIn(100L, 1200L)
+            this.interpolator = interpolator
+            addUpdateListener { value ->
+                transitionProgress = value.animatedValue as Float
+                lyricContentAlpha = if (transitionSettings.fadeEnabled) transitionProgress else REST_ALPHA
+                invalidate()
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (lyricAnimator !== animation) return
+                    lyricAnimator = null
+                    transitionProgress = 1f
+                    lyricContentAlpha = REST_ALPHA
+                    invalidate()
+                }
+            })
+        }
+        lyricAnimator = animator
+        animator.start()
+    }
+
+    private fun drawTransition(canvas: Canvas, draw: (Canvas) -> Unit) {
+        val config = transitionSettings
+        val progress = transitionProgress.coerceIn(0f, 1f)
+        val centerX = width / 2f
+        val centerY = height / 2f
+        val save = canvas.save()
+        if (config.slideEnabled) {
+            canvas.translate(0f, (1f - progress) * config.slideDistanceDp * resources.displayMetrics.density)
+        }
+        val scale = if (config.scaleEnabled) {
+            (config.startScalePercent / 100f) + (1f - config.startScalePercent / 100f) * progress
+        } else 1f
+        val rotation = if (config.rotateEnabled) (1f - progress) * config.startRotationDegrees else 0f
+        if (scale != 1f || rotation != 0f) {
+            canvas.translate(centerX, centerY)
+            canvas.rotate(rotation)
+            canvas.scale(scale, scale)
+            canvas.translate(-centerX, -centerY)
+        }
+        val blur = if (config.blurEnabled) {
+            config.blurRadius * resources.displayMetrics.density * (1f - progress)
+        } else 0f
+        if (blur > .1f) {
+            val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+                maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
+                alpha = 255
+            }
+            val layer = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), paint)
+            draw(canvas)
+            canvas.restoreToCount(layer)
+        } else {
+            draw(canvas)
+        }
+        canvas.restoreToCount(save)
+    }
+
     private fun drawPreviewInterlude(canvas: Canvas, dots: CharSequence) {
         val lyricLayout = layout ?: return
         if (lyricLayout.width <= 0) return
@@ -293,18 +364,19 @@ internal class FloatingLyricsTextView @JvmOverloads constructor(
             clipRect(0, 0, width, height)
             if (dots != null) {
                 drawPreviewInterlude(this, dots)
-            } else if (lyricContentAlpha >= REST_ALPHA) {
-                drawLyrics(this)
             } else {
-                val layerSaveCount = saveLayerAlpha(
-                    0f,
-                    0f,
-                    width.toFloat(),
-                    height.toFloat(),
-                    (lyricContentAlpha * 255f).roundToInt(),
-                )
-                drawLyrics(this)
-                restoreToCount(layerSaveCount)
+                drawTransition(this) { target ->
+                    if (lyricContentAlpha >= REST_ALPHA) {
+                        drawLyrics(target)
+                    } else {
+                        val layerSaveCount = target.saveLayerAlpha(
+                            0f, 0f, width.toFloat(), height.toFloat(),
+                            (lyricContentAlpha * 255f).roundToInt(),
+                        )
+                        drawLyrics(target)
+                        target.restoreToCount(layerSaveCount)
+                    }
+                }
             }
         }
     }
@@ -341,4 +413,6 @@ internal interface LyricsTextAnimationTarget {
     fun setLyricsTextAlpha(alpha: Float)
 
     fun animateLyricsTextToRest(durationMs: Long, interpolator: TimeInterpolator)
+
+    fun animateLyricsTransition(durationMs: Long, interpolator: TimeInterpolator, settings: LyricsTransitionSettings)
 }
