@@ -411,4 +411,6 @@ internal interface LyricsTextAnimationTarget {
     fun setLyricsTextAlpha(alpha: Float)
 
     fun animateLyricsTextToRest(durationMs: Long, interpolator: TimeInterpolator)
+
+    fun animateLyricsTransition(durationMs: Long, interpolator: TimeInterpolator, settings: LyricsTransitionSettings)
 }
