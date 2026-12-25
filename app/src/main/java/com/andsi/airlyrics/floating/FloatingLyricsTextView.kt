@@ -230,6 +230,8 @@ internal class FloatingLyricsTextView @JvmOverloads constructor(
         val animator = lyricAnimator ?: return
         lyricAnimator = null
         animator.cancel()
+        transitionProgress = 1f
+        invalidate()
     }
 
     override fun setLyricsTextAlpha(alpha: Float) {
@@ -265,7 +267,7 @@ internal class FloatingLyricsTextView @JvmOverloads constructor(
         animator.start()
     }
 
-    internal fun animateLyricsTransition(durationMs: Long, interpolator: TimeInterpolator, settings: LyricsTransitionSettings) {
+    override fun animateLyricsTransition(durationMs: Long, interpolator: TimeInterpolator, settings: LyricsTransitionSettings) {
         lyricAnimator?.cancel()
         transitionSettings = settings.normalized()
         transitionProgress = 0f
