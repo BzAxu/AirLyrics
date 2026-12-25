@@ -206,7 +206,9 @@ private fun FloatingPageScope.addTransitionControls(panel: LinearLayout) = with(
         selectedIndex = LyricsTransitionPreset.entries.indexOf(config.preset),
     ) { index ->
         val preset = LyricsTransitionPreset.entries[index]
-        if (preset != LyricsTransitionPreset.CUSTOM) {
+        if (preset == LyricsTransitionPreset.CUSTOM) {
+            commit(config)
+        } else {
             applyLyricsTransitionPreset(preset)
             config = lyricsTransitionSettings()
             applyLyricsAnimationSettingsChanged()
