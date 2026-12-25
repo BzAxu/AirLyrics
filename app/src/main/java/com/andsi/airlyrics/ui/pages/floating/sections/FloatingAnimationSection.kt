@@ -200,7 +200,7 @@ private fun FloatingPageScope.addTransitionControls(panel: LinearLayout) = with(
             LyricsTransitionEasing.BOUNCE -> R.string.ui_transition_easing_bounce
         },
     )
-    fun createPresetRow() = panelChoiceRow(
+    fun createPresetRow(): View = panelChoiceRow(
         label = getText(R.string.ui_transition_preset),
         options = LyricsTransitionPreset.entries.map(::presetTitle),
         selectedIndex = LyricsTransitionPreset.entries.indexOf(config.preset),
