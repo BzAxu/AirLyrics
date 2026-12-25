@@ -51,7 +51,7 @@ internal fun FloatingPageScope.addAnimationSection(list: LinearLayout) = with(ho
                 subtitle = localizedLyricsSwitchAnimationTitle(switchAnimationMode()),
                 iconRes = R.drawable.ic_air_lyrics,
                 onClick = { tile ->
-                    openPanel(tile, getString(R.string.ui_switch_animation), "") {
+                    openPanel(tile, getString(R.string.ui_switch_animation), getString(R.string.ui_advanced_transition_hint)) {
                         val advancedControls = LinearLayout(host).apply {
                             orientation = LinearLayout.VERTICAL
                             isVisible = switchAnimationMode() == LyricsSwitchAnimationMode.ADVANCED
