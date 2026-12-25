@@ -227,9 +227,9 @@ internal class FloatingLyricsTextView @JvmOverloads constructor(
     private var transitionSettings = LyricsTransitionSettings()
 
     override fun cancelLyricsTextAnimation() {
-        val animator = lyricAnimator ?: return
+        val animator = lyricAnimator
         lyricAnimator = null
-        animator.cancel()
+        animator?.cancel()
         transitionProgress = 1f
         invalidate()
     }
@@ -268,7 +268,7 @@ internal class FloatingLyricsTextView @JvmOverloads constructor(
     }
 
     override fun animateLyricsTransition(durationMs: Long, interpolator: TimeInterpolator, settings: LyricsTransitionSettings) {
-        lyricAnimator?.cancel()
+        cancelLyricsTextAnimation()
         transitionSettings = settings.normalized()
         transitionProgress = 0f
         lyricContentAlpha = if (transitionSettings.fadeEnabled) 0f else REST_ALPHA
@@ -320,7 +320,7 @@ internal class FloatingLyricsTextView @JvmOverloads constructor(
         if (blur > .1f) {
             val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
                 maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
-                alpha = if (config.fadeEnabled) (progress * 255f).toInt().coerceIn(0, 255) else 255
+                alpha = 255
             }
             val layer = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), paint)
             draw(canvas)
