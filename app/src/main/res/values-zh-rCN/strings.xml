@@ -658,4 +658,5 @@
     <string name="ui_transition_easing_overshoot">回弹过冲</string>
     <string name="ui_transition_easing_elastic">弹性</string>
     <string name="ui_transition_easing_bounce">弹跳</string>
+    <string name="ui_advanced_transition_hint">多种整行歌词动画可自由组合；不改变逐字歌词的时间轴效果。</string>
 </resources>
