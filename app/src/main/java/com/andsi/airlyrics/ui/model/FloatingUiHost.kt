@@ -11,6 +11,8 @@ import com.andsi.airlyrics.core.model.LyricsInterludeSettings
 import com.andsi.airlyrics.core.model.LyricsScriptPreference
 import com.andsi.airlyrics.core.model.LyricsLineDisplayMode
 import com.andsi.airlyrics.core.model.LyricsSwitchAnimationMode
+import com.andsi.airlyrics.core.model.LyricsTransitionSettings
+import com.andsi.airlyrics.core.model.LyricsTransitionPreset
 import com.andsi.airlyrics.core.model.WordByWordAnimationMode
 import com.andsi.airlyrics.ui.components.SettingsUndoAction
 import com.andsi.airlyrics.ui.pages.floating.FontPanelOperations
@@ -134,6 +136,9 @@ internal interface FloatingUiHost {
     fun setLyricsContentDisplayMode(mode: LyricsContentDisplayMode)
     fun setLyricsScriptPreference(preference: LyricsScriptPreference)
     fun setLyricsLineDisplayMode(mode: LyricsLineDisplayMode)
+    fun lyricsTransitionSettings(): LyricsTransitionSettings
+    fun setLyricsTransitionSettings(settings: LyricsTransitionSettings)
+    fun applyLyricsTransitionPreset(preset: LyricsTransitionPreset)
     fun setLyricsSwitchAnimationMode(mode: LyricsSwitchAnimationMode)
     fun setWordByWordLyricsEnabled(enabled: Boolean)
     fun notifyFloatingStyleChanged()
