@@ -13,6 +13,7 @@ import com.andsi.airlyrics.core.model.LyricsAttribution
 import com.andsi.airlyrics.core.model.displayText
 import com.andsi.airlyrics.lyrics.LyricsAccess
 import android.widget.TextView
+import android.view.animation.DecelerateInterpolator
 import androidx.core.graphics.ColorUtils
 import com.andsi.airlyrics.lyrics.WordByWordLine
 import com.andsi.airlyrics.lyrics.WordByWordSegment
