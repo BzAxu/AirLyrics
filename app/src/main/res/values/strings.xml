@@ -669,4 +669,5 @@ Word-timed TTML:
     <string name="ui_transition_easing_overshoot">Overshoot</string>
     <string name="ui_transition_easing_elastic">Elastic</string>
     <string name="ui_transition_easing_bounce">Bounce</string>
+    <string name="ui_advanced_transition_hint">Composable whole-line effects; word-by-word timing is unchanged.</string>
 </resources>
