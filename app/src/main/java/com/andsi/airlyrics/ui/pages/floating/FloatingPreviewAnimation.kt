@@ -10,6 +10,7 @@ import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
 import android.view.animation.BounceInterpolator
 import com.andsi.airlyrics.core.model.LyricsSwitchAnimationMode
+import com.andsi.airlyrics.floating.FloatingLyricsTextView
 import com.andsi.airlyrics.core.model.LyricsTransitionEasing
 
 internal fun View.isPreviewFullyVisible(): Boolean {
@@ -83,7 +84,9 @@ internal fun FloatingPageScope.playPreviewSwitchAnimation() {
             LyricsTransitionEasing.ELASTIC -> OvershootInterpolator(2.2f)
             LyricsTransitionEasing.BOUNCE -> BounceInterpolator()
         }
-        preview.lyricTextView.animateLyricsTransition(settings.durationMs.toLong(), interpolator, settings)
+        val animatedView = preview.lyricTextView as? FloatingLyricsTextView
+        if (animatedView != null) animatedView.animateLyricsTransition(settings.durationMs.toLong(), interpolator, settings)
+        else host.animateFloatingPreviewText(preview.lyricTextView, settings.durationMs.toLong())
         return
     }
     val durationMs = when (switchAnimationMode()) {
